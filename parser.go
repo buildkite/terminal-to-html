@@ -95,6 +95,9 @@ func (p *parser) parseToScreen(input []byte) {
 	for p.cursor < p.buffer.len() {
 		// UTF-8 runes are 1-4 bytes, so slice ahead +4.
 		charBytes := p.buffer.slice(p.cursor, min(p.cursor+4, p.buffer.len()))
+		if !utf8.FullRune(charBytes) {
+			break
+		}
 		char, charLen := utf8.DecodeRune(charBytes)
 
 		// Bound OSC 7501 buffering, including reports split across writes.
@@ -155,16 +158,19 @@ func (p *parser) parseToScreen(input []byte) {
 	}
 
 	// Discarded OSCs need no retained bytes while waiting for their terminator.
-	if p.mode == parserModeNormal || p.mode == parserModeOSCDiscard || p.mode == parserModeOSCDiscardEsc {
+	if p.mode == parserModeOSCDiscard || p.mode == parserModeOSCDiscardEsc {
 		p.cursor = 0
 		p.remainder = p.remainder[:0]
 		return
 	}
 
-	// We're in the middle of an escape, only everything up to p.escapeStartedAt
-	// has been processed. The remainder sits at the end of input, which we
-	// don't want to retain (see io.Writer docs), so copy it using append.
-	done := p.escapeStartedAt
+	// In normal mode, retain any incomplete UTF-8 rune at the cursor.
+	// Inside an escape, retain the whole sequence starting at escapeStartedAt.
+	done := p.cursor
+	if p.mode != parserModeNormal {
+		done = p.escapeStartedAt
+	}
+	// The remainder may refer to input, which io.Writer must not retain.
 	p.remainder = append(p.remainder[:0], p.buffer.slice(done, p.buffer.len())...)
 
 	// Adjust the buffer indices accordingly.
