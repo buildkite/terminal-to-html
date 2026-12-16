@@ -1,13 +1,10 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import '@buildkite/terminal-to-html/runtime';
+import { initialize } from '@buildkite/terminal-to-html/runtime';
 
 const binary = readFileSync(new URL(import.meta.resolve('@buildkite/terminal-to-html/wasm')));
-const go = new Go();
-const { instance } = await WebAssembly.instantiate(binary, go.importObject);
-const ready = new Promise(resolve => { globalThis.bkTermReady = resolve; });
-await Promise.race([ready, go.run(instance)]);
+const createScreen = await initialize(new Response(binary, { headers: { 'Content-Type': 'application/wasm' } }));
 
 const input = Buffer.from([
   '\x1b[31mred & <escaped>\x1b[0m\n',
@@ -18,26 +15,37 @@ const input = Buffer.from([
 const expected = execFileSync('./terminal-to-html', { input, encoding: 'utf8' });
 assert.match(expected, /<program-status [^>]*data-id="test\/42"/);
 
-assert.equal(bkTermNew('log'), null);
+const log = createScreen();
+const other = createScreen();
+other.write(Buffer.from('independent'));
 let output = '';
 // Split both UTF-8 characters and control sequences across writes.
 for (let i = 0; i < input.length; i += 7) {
-  output += bkTermWrite('log', input.subarray(i, i + 7));
+  output += log.write(input.subarray(i, i + 7));
 }
-output += bkTermTail('log');
-bkTermFree('log');
+output += log.tail();
+log.free();
 assert.equal(output, expected);
+assert.equal(other.tail(), 'independent');
+other.free();
 console.log('Packed WASM output matches the native CLI');
 
-// TinyGo keeps strong references to JS callback arguments and results.
-// Freeing a screen must not leave its input or HTML in the runtime table.
-const handles = go._ids.size;
-for (let i = 0; i < 500; i++) {
-  assert.equal(bkTermNew('session'), null);
-  const text = `cycle-${i}`;
-  bkTermWrite('session', new TextEncoder().encode(text));
-  assert.equal(bkTermTail('session'), text);
-  bkTermFree('session');
-  assert.equal(bkTermTail('session'), null);
+// Node counts WASM linear memory and input buffers as external memory.
+// Warm up the allocator, then process 8 MiB without retaining the sessions.
+function runSessions(count) {
+  for (let i = 0; i < count; i++) {
+    const screen = createScreen();
+    const text = `cycle-${i}`.padEnd(8192, 'x');
+    screen.write(new TextEncoder().encode(text));
+    assert.equal(screen.tail(), text);
+    screen.free();
+    assert.equal(screen.tail(), null);
+  }
+  // V8 updates external memory accounting on the collection after freeing buffers.
+  global.gc();
+  global.gc();
+  const { external, heapUsed } = process.memoryUsage();
+  return external + heapUsed;
 }
-assert.equal(go._ids.size, handles, 'retained JavaScript handles after 500 sessions');
+const baseline = runSessions(100);
+assert.ok(runSessions(1024) - baseline < 4 * 1024 * 1024, 'memory grew across freed screens');

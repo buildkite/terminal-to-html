@@ -1,5 +1,6 @@
 {
   "name": "@buildkite/terminal-to-html",
+  "version": "0.1.0",
   "description": "Render terminal output as HTML in a browser worker using WebAssembly",
   "license": "MIT",
   "repository": "github:buildkite/terminal-to-html",

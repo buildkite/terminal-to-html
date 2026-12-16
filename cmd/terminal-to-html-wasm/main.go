@@ -36,21 +36,19 @@ func outputBuffer() *byte {
 }
 
 //go:wasmexport newScreen
-func newScreen(id uint32) int32 {
+func newScreen(id uint32) {
 	screen, err := terminal.NewScreen(
 		terminal.WithMaxSize(400, 300),
 		terminal.WithSize(160, 100),
 	)
 	if err != nil {
-		output = err.Error()
-		return int32(len(output))
+		panic(err)
 	}
 	inst := &instance{screen: screen}
 	screen.ScrollOutFunc = func(lineHTML string) {
 		inst.scrolled.WriteString(lineHTML)
 	}
 	instances[id] = inst
-	return 0
 }
 
 //go:wasmexport writeScreen

@@ -37,11 +37,24 @@ and its matching TinyGo runtime. Install it from the public package registry:
 npm install @buildkite/terminal-to-html --registry=https://packages.buildkite.com/buildkite/terminal-to-html/npm/
 ```
 
-The application supplies the worker. See the [Vite example](wasm/test/main.js)
-and [worker](wasm/test/worker.js) for loading the module and rendering UTF-8 bytes.
-Accumulate the HTML returned by `bkTermWrite` and append the latest `bkTermTail`
-to display the current screen. Sanitize untrusted output before displaying it.
-Call `bkTermFree` when the session ends.
+Initialize the renderer once in your own [worker](wasm/test/worker.js). Pass
+the absolute URL of the WASM file from your [application](wasm/test/main.js)
+and serve it with the `application/wasm` content type.
+
+```js
+import { initialize } from '@buildkite/terminal-to-html/runtime';
+
+const createScreen = await initialize(fetch(wasmURL));
+const screen = createScreen();
+const scrolled = screen.write(new TextEncoder().encode('hello\n'));
+const html = scrolled + screen.tail();
+screen.free();
+```
+
+Create a screen per session. Accumulate the HTML returned by `write` for each
+UTF-8 byte chunk and append only the latest `tail()` to display the current
+screen. Sanitize untrusted output before displaying it. Call `free()` when the
+session ends. If rendering throws, terminate the worker and start a new one.
 
 Run `./wasm/build.sh` with Docker on Linux amd64 to build the tarball in
 `dist/wasm/`, compare its output with the CLI and test it in headless Chrome.
