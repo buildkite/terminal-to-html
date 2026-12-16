@@ -37,14 +37,14 @@ and its matching TinyGo runtime. Install it from the public package registry:
 npm install @buildkite/terminal-to-html --registry=https://packages.buildkite.com/buildkite/terminal-to-html/npm/
 ```
 
-The application supplies the worker. See the [Vite example](npm/test/main.js)
-and [worker](npm/test/worker.js) for loading the module and rendering UTF-8 bytes.
+The application supplies the worker. See the [Vite example](wasm/test/main.js)
+and [worker](wasm/test/worker.js) for loading the module and rendering UTF-8 bytes.
 Accumulate the HTML returned by `bkTermWrite` and append the latest `bkTermTail`
 to display the current screen. Sanitize untrusted output before displaying it.
 Call `bkTermFree` when the session ends.
 
-Run `./npm/build.sh` with Docker on Linux amd64 to build the tarball in
-`dist/npm/`, compare its output with the CLI and test it in headless Chrome.
+Run `./wasm/build.sh` with Docker on Linux amd64 to build the tarball in
+`dist/wasm/`, compare its output with the CLI and test it in headless Chrome.
 
 ### iTerm2 Image support
 

@@ -26,8 +26,8 @@ steps:
   - label: ":npm: Build and verify browser package"
     key: browser-bundle
     timeout_in_minutes: 20
-    command: ./npm/build.sh
-    artifact_paths: "dist/npm/buildkite-terminal-to-html-*.tgz"
+    command: ./wasm/build.sh
+    artifact_paths: "dist/wasm/buildkite-terminal-to-html-*.tgz"
 
   - wait
   - label: ":npm: Publish browser package"
@@ -36,8 +36,8 @@ steps:
     concurrency: 1
     concurrency_group: "terminal-to-html/npm-publish"
     command: |
-      buildkite-agent artifact download "dist/npm/buildkite-terminal-to-html-*.tgz" . --step browser-bundle
-      ./npm/publish.sh dist/npm/buildkite-terminal-to-html-*.tgz
+      buildkite-agent artifact download "dist/wasm/buildkite-terminal-to-html-*.tgz" . --step browser-bundle
+      ./wasm/publish.sh dist/wasm/buildkite-terminal-to-html-*.tgz
 
   #- block: ":rocket: Release"
 
