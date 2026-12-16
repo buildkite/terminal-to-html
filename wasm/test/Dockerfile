@@ -13,8 +13,8 @@ RUN curl -fsSL https://storage.googleapis.com/chrome-for-testing-public/159.0.81
 WORKDIR /test
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund && npm cache clean --force
-COPY browser.mjs index.html main.js worker.js ./
+COPY browser.mjs index.html main.js worker.ts ./
 USER node
 ENV HOME=/tmp
 WORKDIR /tmp
-CMD ["sh", "-ec", "cp /test/index.html /test/*.js .; echo '{\"private\":true}' > package.json; npm install --offline --ignore-scripts --no-audit --no-fund --no-save /package.tgz; node /test/browser.mjs"]
+CMD ["sh", "-ec", "cp /test/index.html /test/main.js /test/worker.ts .; echo '{\"private\":true}' > package.json; npm install --offline --ignore-scripts --no-audit --no-fund --no-save /package.tgz; node /test/browser.mjs"]

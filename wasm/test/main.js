@@ -1,5 +1,5 @@
 import wasmURL from '@buildkite/terminal-to-html/wasm?url';
-import workerURL from './worker.js?worker&url';
+import workerURL from './worker.ts?worker&url';
 
 const url = new URL(workerURL, import.meta.url);
 if (location.pathname === '/production' && url.origin === location.origin) {

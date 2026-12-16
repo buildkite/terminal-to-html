@@ -6,10 +6,16 @@
   "repository": "github:buildkite/terminal-to-html",
   "type": "module",
   "exports": {
-    "./runtime": "./wasm_exec.js",
+    "./runtime": {
+      "types": "./bindings.d.ts",
+      "default": "./wasm_exec.js"
+    },
     "./wasm": "./terminal.wasm"
   },
-  "files": ["terminal.wasm", "wasm_exec.js", "NOTICE"],
+  "files": ["terminal.wasm", "wasm_exec.js", "bindings.d.ts", "NOTICE"],
+  "devDependencies": {
+    "typescript": "5.9.3"
+  },
   "publishConfig": {
     "registry": "https://packages.buildkite.com/buildkite/terminal-to-html/npm/"
   }

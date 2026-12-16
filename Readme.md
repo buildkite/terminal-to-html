@@ -31,13 +31,13 @@ For coloring you can use the sample [terminal.css](/internal/assets/terminal.css
 ### WebAssembly
 
 The `@buildkite/terminal-to-html` npm package includes the WebAssembly module
-and its matching TinyGo runtime. Install it from the public package registry:
+and its matching TinyGo runtime with TypeScript declarations. Install it from the public package registry:
 
 ```sh
 npm install @buildkite/terminal-to-html --registry=https://packages.buildkite.com/buildkite/terminal-to-html/npm/
 ```
 
-Initialize the renderer once in your own [worker](wasm/test/worker.js). Pass
+Initialize the renderer once in your own [worker](wasm/test/worker.ts). Pass
 the absolute URL of the WASM file from your [application](wasm/test/main.js)
 and serve it with the `application/wasm` content type.
 
@@ -54,7 +54,8 @@ screen.free();
 Create a screen per session. Accumulate the HTML returned by `write` for each
 UTF-8 byte chunk and append only the latest `tail()` to display the current
 screen. Sanitize untrusted output before displaying it. Call `free()` when the
-session ends. If rendering throws, terminate the worker and start a new one.
+session ends. After `free()`, `write()` and `tail()` return `null`.
+If rendering throws, terminate the worker and start a new one.
 
 Run `./wasm/build.sh` with Docker on Linux amd64 to build the tarball in
 `dist/wasm/`, compare its output with the CLI and test it in headless Chrome.
