@@ -28,6 +28,38 @@ curl --data-binary "@fixtures/pikachu.sh.raw" http://localhost:6060/terminal > o
 
 For coloring you can use the sample [terminal.css](/internal/assets/terminal.css) stylesheet and wrap the output in an element with class `term-container` (e.g. `<div class="term-container"><!-- terminal output --></div>`).
 
+### WebAssembly
+
+The `@buildkite/terminal-to-html` npm package includes the WebAssembly module
+and its matching TinyGo runtime with TypeScript declarations. Install it from the public package registry:
+
+```sh
+npm install @buildkite/terminal-to-html --registry=https://packages.buildkite.com/buildkite/terminal-to-html/npm/
+```
+
+Initialize the renderer once in your own [worker](wasm/test/worker.ts). Pass
+the absolute URL of the WASM file from your [application](wasm/test/main.js)
+and serve it with the `application/wasm` content type.
+
+```js
+import { initialize } from '@buildkite/terminal-to-html/runtime';
+
+const createScreen = await initialize(fetch(wasmURL));
+const screen = createScreen();
+const scrolled = screen.write(new TextEncoder().encode('hello\n'));
+const html = scrolled + screen.tail();
+screen.free();
+```
+
+Create a screen per session. Accumulate the HTML returned by `write` for each
+UTF-8 byte chunk and append only the latest `tail()` to display the current
+screen. Sanitize untrusted output before displaying it. Call `free()` when the
+session ends. After `free()`, `write()` and `tail()` return `null`.
+If rendering throws, terminate the worker and start a new one.
+
+Run `./wasm/build.sh` with Docker on Linux amd64 to build the tarball in
+`dist/wasm/`, compare its output with the CLI and test it in headless Chrome.
+
 ### iTerm2 Image support
 
 Terminal has basic support for [iTerm2 inline images](http://iterm2.com/images.html). Only control sequences with `inline=1` will be rendered and `preserveAspectRatio` is not supported.

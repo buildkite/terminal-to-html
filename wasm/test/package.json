@@ -1,0 +1,7 @@
+{
+  "name": "terminal-to-html-browser-test",
+  "private": true,
+  "devDependencies": {
+    "vite": "8.3.7"
+  }
+}

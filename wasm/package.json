@@ -1,0 +1,22 @@
+{
+  "name": "@buildkite/terminal-to-html",
+  "version": "0.1.0",
+  "description": "Render terminal output as HTML in a browser worker using WebAssembly",
+  "license": "MIT",
+  "repository": "github:buildkite/terminal-to-html",
+  "type": "module",
+  "exports": {
+    "./runtime": {
+      "types": "./bindings.d.ts",
+      "default": "./wasm_exec.js"
+    },
+    "./wasm": "./terminal.wasm"
+  },
+  "files": ["terminal.wasm", "wasm_exec.js", "bindings.d.ts", "NOTICE"],
+  "devDependencies": {
+    "typescript": "5.9.3"
+  },
+  "publishConfig": {
+    "registry": "https://packages.buildkite.com/buildkite/terminal-to-html/npm/"
+  }
+}

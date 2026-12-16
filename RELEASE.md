@@ -1,6 +1,6 @@
 # Releasing terminal-to-html
 
-Releases are published manually using the GitHub CLI (`gh`) and the archives
+CLI releases are published manually using the GitHub CLI (`gh`) and the archives
 produced by [Buildkite](https://buildkite.com/buildkite/terminal-to-html).
 Use Bash for the commands below, with `gh` authenticated to an account that can
 create releases in this repository.
@@ -11,7 +11,15 @@ create releases in this repository.
 > publication, assets cannot be added, replaced, or deleted. Deleting the release
 > does not allow its tag name to be reused.
 
-## 1. Prepare the version and build
+## Browser package
+
+To release the browser package, bump `version` in [wasm/package.json](wasm/package.json).
+The [pipeline](.buildkite/pipeline.yml) publishes the verified tarball to the
+Buildkite registry on non-PR builds of `main` if that version is unpublished.
+It compiles the renderer from that commit, which can include changes since the
+last Go release. Consider a package bump when changing rendering behavior.
+
+## 1. Prepare the CLI version and build
 
 1. Open and merge a PR updating `baseVersion` in [`version.go`](version.go) to the
    next version. Do not reuse a published version.
@@ -31,10 +39,8 @@ create releases in this repository.
    commit. The pipeline runs tests, benchmarks, and `make dist`, then stores the
    release archives as build artifacts.
 
-The publishing steps in [`.buildkite/pipeline.yml`](.buildkite/pipeline.yml) are
-commented out. CI builds the archives but does **not** attach them to GitHub
-releases. The legacy [release script](.buildkite/steps/release) is not an active
-publishing workflow; use the draft-first procedure below.
+CI does **not** attach CLI archives to GitHub releases. Use the draft-first
+procedure below for those archives.
 
 ## 2. Download and verify the artifacts
 
