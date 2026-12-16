@@ -5,8 +5,8 @@ package main
 
 import (
 	"strings"
-	"syscall/js"
 	"unicode/utf8"
+	"unsafe"
 
 	terminal "github.com/buildkite/terminal-to-html/v3"
 )
@@ -17,43 +17,51 @@ type instance struct {
 	pending  []byte
 }
 
-// Caller-supplied IDs let one module render independent terminal sessions.
-var instances = map[string]*instance{}
+var instances = map[uint32]*instance{}
 
-// bkTermNew(id) -> null | error string
-func bkTermNew(this js.Value, args []js.Value) any {
-	id := args[0].String()
+// Calls are synchronous. JavaScript fills input before write and copies output
+// before the next call. No JavaScript objects cross the WASM boundary.
+var input []byte
+var output string
 
-	inst := &instance{}
+//go:wasmexport inputBuffer
+func inputBuffer(size uint32) *byte {
+	input = make([]byte, size)
+	return unsafe.SliceData(input)
+}
+
+//go:wasmexport outputBuffer
+func outputBuffer() *byte {
+	return unsafe.StringData(output)
+}
+
+//go:wasmexport newScreen
+func newScreen(id uint32) int32 {
 	screen, err := terminal.NewScreen(
 		terminal.WithMaxSize(400, 300),
 		terminal.WithSize(160, 100),
 	)
 	if err != nil {
-		return err.Error()
+		output = err.Error()
+		return int32(len(output))
 	}
+	inst := &instance{screen: screen}
 	screen.ScrollOutFunc = func(lineHTML string) {
-		// lineHTML always carries a trailing \n, so plain concatenation
-		// reproduces the CLI's streamed output exactly.
 		inst.scrolled.WriteString(lineHTML)
 	}
-	inst.screen = screen
 	instances[id] = inst
-	return js.Null()
+	return 0
 }
 
-// bkTermWrite(id, Uint8Array) -> string of frozen (scrolled-out) HTML lines
-// emitted during this write. The caller accumulates these; they never change.
-func bkTermWrite(this js.Value, args []js.Value) any {
-	inst := instances[args[0].String()]
-	if inst == nil {
-		return js.Null()
+//go:wasmexport writeScreen
+func writeScreen(id uint32) int32 {
+	inst := instances[id]
+	buf := input
+	input = nil
+	if len(inst.pending) > 0 {
+		buf = append(inst.pending, buf...)
+		inst.pending = nil
 	}
-
-	buf := make([]byte, args[1].Get("length").Int())
-	js.CopyBytesToGo(buf, args[1])
-	buf = append(inst.pending, buf...)
-	inst.pending = nil
 	// Screen.Write decodes each call independently. Keep an incomplete UTF-8
 	// suffix until the next worker slice rather than rendering replacement runes.
 	end := len(buf)
@@ -68,40 +76,21 @@ func bkTermWrite(this js.Value, args []js.Value) any {
 		}
 	}
 	inst.screen.Write(buf[:end])
-
-	out := inst.scrolled.String()
+	output = inst.scrolled.String()
 	inst.scrolled.Reset()
-	return out
+	return int32(len(output))
 }
 
-// bkTermTail(id) -> HTML for the still-mutable screen window. Appending this
-// to the accumulated frozen lines yields the complete rendered log.
-func bkTermTail(this js.Value, args []js.Value) any {
-	inst := instances[args[0].String()]
-	if inst == nil {
-		return js.Null()
-	}
-	return inst.screen.AsHTML()
+//go:wasmexport screenTail
+func screenTail(id uint32) int32 {
+	output = instances[id].screen.AsHTML()
+	return int32(len(output))
 }
 
-// bkTermFree(id) discards a screen.
-func bkTermFree(this js.Value, args []js.Value) any {
-	delete(instances, args[0].String())
-	return js.Null()
+//go:wasmexport freeScreen
+func freeScreen(id uint32) {
+	delete(instances, id)
+	output = ""
 }
 
-func main() {
-	js.Global().Set("bkTermNew", js.FuncOf(bkTermNew))
-	js.Global().Set("bkTermWrite", js.FuncOf(bkTermWrite))
-	js.Global().Set("bkTermTail", js.FuncOf(bkTermTail))
-	js.Global().Set("bkTermFree", js.FuncOf(bkTermFree))
-
-	// Tell the JS host the exports are installed.
-	if ready := js.Global().Get("bkTermReady"); ready.Type() == js.TypeFunction {
-		ready.Invoke()
-	}
-
-	// Go's runtime exits when main returns, tearing down the exports — block
-	// forever instead.
-	select {}
-}
+func main() {}
