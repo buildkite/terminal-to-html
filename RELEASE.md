@@ -31,10 +31,10 @@ create releases in this repository.
    commit. The pipeline runs tests, benchmarks, and `make dist`, then stores the
    release archives as build artifacts.
 
-The publishing steps in [`.buildkite/pipeline.yml`](.buildkite/pipeline.yml) are
-commented out. CI builds the archives but does **not** attach them to GitHub
-releases. The legacy [release script](.buildkite/steps/release) is not an active
-publishing workflow; use the draft-first procedure below.
+The [pipeline](.buildkite/pipeline.yml) publishes the verified browser package
+to npm on non-PR builds of `main` when the version from `make version` is new.
+CI does **not** attach CLI archives to GitHub releases. Use the draft-first
+procedure below for those archives.
 
 ## 2. Download and verify the artifacts
 
