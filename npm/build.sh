@@ -10,8 +10,10 @@ cp LICENSE npm/package.json npm/NOTICE "$work/package/"
 
 run=(docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$work:/out")
 "${run[@]}" -e GOPATH=/tmp/go -v "$PWD:/src:ro" -w /src tinygo/tinygo:0.41.1@sha256:b216f534ddbf277444407b014a3328b5c1ade403cc397f3ab48a14789bf99d0e bash -ec '
+  # TinyGo also invokes Go tools that inspect the mounted checkout.
+  export GOFLAGS=-buildvcs=false
   make version > /out/version
-  go build -buildvcs=false -o /out/terminal-to-html ./cmd/terminal-to-html
+  go build -o /out/terminal-to-html ./cmd/terminal-to-html
   tinygo build -target wasm -buildmode=c-shared -no-debug -opt=z -panic=trap -o /out/package/terminal.wasm ./cmd/terminal-to-html-wasm
   cat "$(go env GOROOT)/LICENSE" "$(go list -m -f "{{.Dir}}" github.com/buildkite/osc7501)/LICENSE" >> /out/package/NOTICE
 
