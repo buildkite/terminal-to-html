@@ -36,6 +36,7 @@ type parser struct {
 	instructions         []string
 	instructionStartedAt int
 	savePosition         position
+	saveStyle            style
 
 	// Buildkite-specific state
 	lastTimestamp int64
@@ -406,13 +407,17 @@ func (p *parser) handleEscape(char rune) {
 		p.screen.revNewLine()
 		p.mode = parserModeNormal
 
-	case '7':
+	case '7': // DECSC: save the cursor position and the graphic rendition
 		p.savePosition = position{x: p.screen.x, y: p.screen.y}
+		// Element and hyperlink state belong to the screen rather than to the
+		// saved rendition, so they are not part of what DECSC stores.
+		p.saveStyle = p.screen.style &^ (sbElement | sbHyperlink)
 		p.mode = parserModeNormal
 
-	case '8':
+	case '8': // DECRC: restore the cursor position and the graphic rendition
 		p.screen.x = p.savePosition.x
 		p.screen.y = p.savePosition.y
+		p.screen.style = p.screen.style&(sbElement|sbHyperlink) | p.saveStyle
 		p.mode = parserModeNormal
 
 	case '=', '>': // DECKPAM, DECKPNM
