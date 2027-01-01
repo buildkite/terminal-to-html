@@ -134,14 +134,13 @@ func (s *Screen) SetSize(cols, lines int) error {
 	return nil
 }
 
-// ansiInt parses s as a decimal integer. If s is empty or malformed, it
-// returns 1.
+// ansiInt parses a cursor parameter. Zero and omitted values default to one.
 func ansiInt(s string) int {
 	if s == "" {
 		return 1
 	}
 	i, err := strconv.Atoi(s)
-	if err != nil {
+	if err != nil || i == 0 {
 		return 1
 	}
 	return i

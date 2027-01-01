@@ -87,6 +87,16 @@ var rendererTestCases = []struct {
 		want:  "<span class=\"term-fg32\">hello</span>\n&nbsp;\n<span class=\"term-fg32\">friend</span>",
 	},
 	{
+		name:  "zero cursor distances move by one column",
+		input: "abc\x1b[0DX\x1b[0CY",
+		want:  "abX Y",
+	},
+	{
+		name:  "zero cursor distances move by one row",
+		input: "1234\n56\x1b[0A7\x1b[0B8",
+		want:  "1274\n56 8",
+	},
+	{
 		name:  "allows you to control the cursor forwards",
 		input: "this is\x1b[4Cpoop and stuff",
 		want:  "this is    poop and stuff",
